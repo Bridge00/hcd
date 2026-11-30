@@ -1,0 +1,585 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description"
+    content="Hierarchical Capability Diagnosis: threshold-free diagnosis of multimodal LLMs from a single image.">
+  <title>Hierarchical Capability Diagnosis | HCD</title>
+  <style>
+    :root {
+      --ink: #172b39;
+      --muted: #536674;
+      --accent: #176b78;
+      --line: #dce6e9;
+      --light: #f2f7f7
+    }
+
+    * {
+      box-sizing: border-box
+    }
+
+    body {
+      margin: 0;
+      color: var(--ink);
+      font: 16px/1.7 system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: #fff
+    }
+
+    a {
+      color: var(--accent)
+    }
+
+    nav {
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 20px;
+      padding: 15px max(24px, calc((100% - 1080px)/2));
+      font-size: 14px
+    }
+
+    nav a {
+      text-decoration: none
+    }
+
+    nav strong {
+      font-size: 19px;
+      letter-spacing: .08em
+    }
+
+    nav div {
+      display: flex;
+      gap: 22px;
+      flex-wrap: wrap
+    }
+
+    header {
+      text-align: center;
+      padding: 70px 24px 45px;
+      background: linear-gradient(180deg, #f0f7f7, #fff)
+    }
+
+    .eyebrow {
+      font-size: 12px;
+      font-weight: 750;
+      letter-spacing: .15em;
+      text-transform: uppercase;
+      color: var(--accent)
+    }
+
+    h1 {
+      font-size: clamp(30px, 4.5vw, 52px);
+      line-height: 1.15;
+      letter-spacing: -.035em;
+      max-width: 1050px;
+      margin: 16px auto 24px
+    }
+
+    h2 {
+      font-size: 30px;
+      letter-spacing: -.025em;
+      line-height: 1.25;
+      margin: 0 0 18px
+    }
+
+    h3 {
+      line-height: 1.3;
+      margin: 0 0 8px;
+      font-size: 19px
+    }
+
+    .authors {
+      font-size: 18px;
+      max-width: 900px;
+      margin: auto
+    }
+
+    .affil {
+      color: var(--muted);
+      font-size: 15px;
+      margin: 10px 0 24px
+    }
+
+    .links {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap
+    }
+
+    .btn {
+      display: inline-block;
+      padding: 9px 21px;
+      border-radius: 7px;
+      background: var(--ink);
+      color: white;
+      text-decoration: none;
+      font-weight: 600
+    }
+
+    .btn.alt {
+      background: white;
+      color: var(--ink);
+      border: 1px solid var(--line)
+    }
+
+    main {
+      max-width: 1120px;
+      margin: auto;
+      padding: 0 24px
+    }
+
+    section {
+      padding: 46px 0;
+      border-bottom: 1px solid var(--line);
+      scroll-margin-top: 20px
+    }
+
+    .lead {
+      font-size: 21px;
+      line-height: 1.55;
+      max-width: 850px;
+      margin: 0 auto 28px;
+      text-align: center
+    }
+
+    .muted,
+    figcaption {
+      color: var(--muted)
+    }
+
+    figcaption {
+      font-size: 14px;
+      margin-top: 10px
+    }
+
+    figure {
+      margin: 22px 0
+    }
+
+    img {
+      max-width: 100%;
+      height: auto;
+      display: block;
+      margin: auto
+    }
+
+    .tiles {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px
+    }
+
+    .tile {
+      background: var(--light);
+      padding: 22px;
+      border-radius: 10px
+    }
+
+    .tile p {
+      margin: 0
+    }
+
+    .stat {
+      font-size: 34px;
+      font-weight: 750;
+      color: var(--accent);
+      line-height: 1.15
+    }
+
+    .small {
+      font-size: 14px
+    }
+
+    .two {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 26px;
+      align-items: start
+    }
+
+    .metric {
+      border-left: 3px solid var(--accent);
+      padding: 5px 18px;
+      margin: 20px 0
+    }
+
+    .formula {
+      font-family: Georgia, serif;
+      font-size: 22px;
+      margin: 8px 0;
+      overflow-wrap: anywhere
+    }
+
+    .tablewrap {
+      overflow-x: auto
+    }
+
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+      font-size: 15px
+    }
+
+    th,
+    td {
+      padding: 13px 12px;
+      border-bottom: 1px solid var(--line)
+    }
+
+    th:first-child,
+    td:first-child {
+      text-align: left
+    }
+
+    thead {
+      background: var(--light)
+    }
+
+    tr.ours {
+      font-weight: 750;
+      background: #e5f2f2;
+      color: #104c56
+    }
+
+    .example {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 20px
+    }
+
+    .example img {
+      height: 200px;
+      object-fit: contain;
+      width: 100%
+    }
+
+    .qa {
+      border-top: 1px solid var(--line);
+      padding-top: 12px;
+      margin-top: 12px
+    }
+
+    .qa b {
+      color: var(--accent);
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: .05em
+    }
+
+    .note {
+      font-size: 14px;
+      color: var(--muted)
+    }
+
+    pre {
+      background: var(--light);
+      padding: 20px;
+      border-radius: 8px;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      font-size: 13px
+    }
+
+    button {
+      font: inherit;
+      cursor: pointer;
+      border: 1px solid var(--line);
+      background: white;
+      color: var(--ink);
+      border-radius: 6px;
+      padding: 6px 12px
+    }
+
+    footer {
+      text-align: center;
+      padding: 26px;
+      color: var(--muted);
+      font-size: 13px
+    }
+
+    @media(max-width:700px) {
+
+      .tiles,
+      .two {
+        grid-template-columns: 1fr
+      }
+
+      nav {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 8px
+      }
+
+      nav div {
+        gap: 14px
+      }
+
+      header {
+        padding-top: 40px
+      }
+
+      section {
+        padding: 32px 0
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <nav><strong>HCD</strong>
+    <div><a href="#overview">Overview</a><a href="#method">Method</a><a href="#results">Results</a><a
+        href="#examples">Examples</a><a href="#citation">Citation</a></div>
+  </nav>
+  <header>
+    <div class="eyebrow">Capability–Reward Discovery</div>
+    <h1>Hierarchical Capability Diagnosis:<br>Threshold-Free Diagnosis of Multimodal LLMs from a Single Image</h1>
+    <div class="authors">Bhrij Patel<sup>1</sup>, Soumya Suvra Ghosal<sup>2</sup>, Ramasuri Narayanam<sup>2</sup>,
+      Ananya Sai<sup>2</sup>, Soumyabrata Pal<sup>2</sup></div>
+    <div class="affil"><sup>1</sup> University of Maryland, College Park &nbsp; · &nbsp; <sup>2</sup> Adobe Research
+    </div>
+    <div class="links"><a class="btn" href="paper.pdf">Paper (PDF)</a><a class="btn alt" href="#citation">BibTeX</a>
+    </div>
+  </header>
+  <main>
+    <section id="overview">
+      <p class="lead">Given a single image and a target multimodal LLM, what visual capabilities can it perform
+        reliably, sometimes, or not at all? How can we understand its capabilities from a cold-start setting?</p>
+      <div class="tiles">
+        <div class="tile">
+          <h3>One image</h3>
+          <p>No initial question bank, solver traces, or predefined capability taxonomy.</p>
+        </div>
+        <div class="tile">
+          <h3>One exploration run</h3>
+          <p>Discover capabilities across performance levels without choosing a failure threshold in advance.</p>
+        </div>
+        <div class="tile">
+          <h3>Diverse capabilities</h3>
+          <p>Explore different perceptual and reasoning skills, not merely different question wordings.</p>
+        </div>
+      </div>
+    </section>
+    <section id="abstract">
+      <h2>Abstract</h2>
+      <p>We introduce capability–reward discovery, a cold-start VQA auditing task that seeks diverse capability
+        requirements across the entire range of target-model performance. We propose the Reward-Integrated Vendi Score
+        (RIVS), which measures the diversity of question capability vectors within reward intervals and integrates over
+        those intervals. Our Hierarchical Capability Diagnosis (HCD) method adaptively builds a capability tree using
+        generated questions, target-model rewards, and auxiliary-solver reasoning traces. Under matched exploration
+        token budgets, HCD achieves higher average RIVS than prompt-optimization, embedding-based, flat-capability and
+        random exploration baselines across three target models.</p>
+    </section>
+    <section id="method">
+      <div class="eyebrow">Exploration</div>
+      <h2>Hierarchical Capability Diagnosis</h2>
+      <p>HCD begins with image-relevant capabilities proposed by an MLLM. It repeatedly selects a capability node,
+        generates questions, validates them and measures the target model’s performance. A strong solver’s reasoning
+        provides new capability labels, which expand the tree and guide later exploration. The tree records discovery
+        relationships rather than necessarily strict semantic specialization.</p>
+      <figure><img src="method.png"
+          alt="HCD workflow: capability selection, question generation and scoring, node expansion, statistics update">
+        <figcaption>HCD exploration loop (Figure 1 of the paper). Rewards are propagated to associated ancestors to
+          update node statistics.</figcaption>
+      </figure>
+      <div class="tiles">
+        <div class="tile">
+          <h3>01 · Select</h3>
+          <p>Choose eligible capability nodes using accumulated reward statistics.</p>
+        </div>
+        <div class="tile">
+          <h3>02 · Probe</h3>
+          <p>Generate image-grounded questions and evaluate valid questions with repeated target rollouts.</p>
+        </div>
+        <div class="tile">
+          <h3>03 · Expand</h3>
+          <p>Extract capabilities from strong-solver traces, add children and update the tree.</p>
+        </div>
+      </div>
+    </section>
+    <section id="metric">
+      <div class="eyebrow">Evaluation</div>
+      <h2>Reward-Integrated Vendi Score (RIVS)</h2>
+      <p>We represent each question by a binary vector of required capabilities. Within a reward interval, we
+        deduplicate these vectors and measure their effective diversity using the Vendi Score. A shared post-hoc
+        capability vocabulary allows comparison across exploration methods.</p>
+      <div class="metric">
+        <h3>General RIVS</h3>
+        <div class="formula">RIVS(D) = E<sub>I</sub>[VS(D<sub>I</sub>)]</div>
+        <p class="small">Expected capability diversity over a specified distribution of reward intervals.</p>
+      </div>
+      <div class="two">
+        <div class="tile">
+          <h3>Window RIVS (WRIVS)</h3>
+          <div class="formula">1/(1−w) ∫<sub>0</sub><sup>1−w</sup> VS(D<sub>[ℓ,ℓ+w]</sub>) dℓ</div>
+          <p>Measures diversity in moving reward bands of width w.</p>
+        </div>
+        <div class="tile">
+          <h3>Zero-Anchored RIVS (ZRIVS)</h3>
+          <div class="formula">∫<sub>0</sub><sup>1</sup> VS(D<sub>[0,τ]</sub>) dτ</div>
+          <p>Measures diversity below varying failure thresholds.</p>
+        </div>
+      </div>
+    </section>
+    <section id="results">
+      <div class="eyebrow">Experiments</div>
+      <h2>More diverse capabilities under equal budgets</h2>
+      <div class="tiles">
+        <div class="tile">
+          <div class="stat">3</div>
+          <p>Target MLLMs</p>
+        </div>
+        <div class="tile">
+          <div class="stat">15</div>
+          <p>Datasets across main and additional experiments</p>
+        </div>
+        <div class="tile">
+          <div class="stat">1.5M</div>
+          <p>Tokens per image and method in main experiments</p>
+        </div>
+      </div>
+      <p>HCD achieves the highest mean WRIVS across all 11 dataset–model configurations in the main experiment.</p>
+      <div class="tablewrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Method</th>
+              <th>Qwen3.5-4B</th>
+              <th>InternVL3-1B</th>
+              <th>InternVL3-2B</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Flat capability exploration</td>
+              <td>6.6</td>
+              <td>5.6</td>
+              <td>5.8</td>
+            </tr>
+            <tr>
+              <td>Embedding-similarity diagnosis</td>
+              <td>5.5</td>
+              <td>3.4</td>
+              <td>4.8</td>
+            </tr>
+            <tr>
+              <td>Analysis-prompt optimization</td>
+              <td>6.4</td>
+              <td>6.2</td>
+              <td>5.5</td>
+            </tr>
+            <tr>
+              <td>Random</td>
+              <td>7.1</td>
+              <td>5.6</td>
+              <td>6.3</td>
+            </tr>
+            <tr class="ours">
+              <td>HCD (ours)</td>
+              <td>8.0</td>
+              <td>8.8</td>
+              <td>7.9</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="note">Average WRIVS across datasets for each target model, from Table 1. Higher is better.</p>
+      <h3 style="margin-top:34px">One run versus separate threshold-specific runs</h3>
+      <div class="tablewrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Exploration strategy</th>
+              <th>WRIVS</th>
+              <th>ZRIVS</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Aggregate threshold-specific runs</td>
+              <td>6.06 ± 0.95</td>
+              <td>9.45 ± 1.88</td>
+            </tr>
+            <tr class="ours">
+              <td>Threshold-agnostic HCD</td>
+              <td>11.34 ± 2.61</td>
+              <td>14.04 ± 3.71</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="note">50 images across five additional datasets; equal total exploration budgets (Table 11).</p>
+      <div class="two" style="margin-top:30px;align-items:center">
+        <figure><img src="correlation.png"
+            alt="Scatter plot showing positive correlation between capability-space and embedding-space WRIVS">
+          <figcaption>Figure 2: capability-space and embedding-space WRIVS, r = 0.73 (550 image–method pairs).
+          </figcaption>
+        </figure>
+        <div>
+          <h3>External validation</h3>
+          <p>HCD-generated data yields higher held-out pass@1 accuracy than APO-generated data in all five reported GRPO
+            fine-tuning comparisons. Training uses each method’s full valid question pool, so training-set sizes differ.
+          </p>
+          <h3>Limitations</h3>
+          <p>In a human audit, 65% of 200 HCD questions accepted by the automated validator were valid. The method
+            operates on one static image at a time; reward and validity estimates depend on the evaluation procedure.
+          </p>
+        </div>
+      </div>
+    </section>
+    <section id="examples">
+      <h2>What does capability diversity look like?</h2>
+      <p>HCD discovers questions requiring different skills at different observed reward levels. These examples are
+        drawn from the paper’s case studies.</p>
+      <div class="two">
+        <article class="example"><img src="chart.jpeg" alt="Bar chart of games played by baseball players">
+          <h3>Chart understanding</h3>
+          <div class="qa"><b>Low reward</b>
+            <p>What is the arithmetic mean between the start and end values shown on the horizontal axis?</p><span
+              class="note">Numerical calculation · text extraction</span>
+          </div>
+          <div class="qa"><b>Mid reward</b>
+            <p>What character sequence appears at the far right end of the horizontal axis label?</p><span
+              class="note">Reading comprehension · spatial orientation</span>
+          </div>
+          <div class="qa"><b>High reward</b>
+            <p>What text appears underneath the horizontal axis?</p><span class="note">Text localization</span>
+          </div>
+        </article>
+        <article class="example"><img src="radar.jpeg" alt="Weather radar application screenshot">
+          <h3>Screen understanding</h3>
+          <div class="qa"><b>Low reward</b>
+            <p>What weather condition corresponds to the color blue on the radar map?</p><span class="note">Color
+              identification · legend interpretation</span>
+          </div>
+          <div class="qa"><b>Mid reward</b>
+            <p>How many geometric shape icons are located in the bottom bar between the play button and the share icon?
+            </p><span class="note">Counting · feature identification</span>
+          </div>
+          <div class="qa"><b>High reward</b>
+            <p>What time is shown in the white box in the bottom-right corner of the map?</p><span class="note">Spatial
+              localization · text identification</span>
+          </div>
+        </article>
+      </div>
+    </section>
+    <section id="citation">
+      <h2>Citation</h2><button id="copy" type="button">Copy BibTeX</button>
+      <pre id="bib">@misc{patel2026hcd,
+  title = {Hierarchical Capability Diagnosis: Threshold-Free Diagnosis of Multimodal LLMs from a Single Image},
+  author = {Patel, Bhrij and Ghosal, Soumya Suvra and Narayanam, Ramasuri and Sai, Ananya and Pal, Soumyabrata},
+  year = {2026}
+}</pre>
+      <p class="note">Preprint citation; update with the arXiv identifier once available.</p>
+    </section>
+  </main>
+  <footer>Hierarchical Capability Diagnosis · Research project page</footer>
+  <script>document.getElementById('copy').addEventListener('click', async () => { const b = document.getElementById('copy'); try { await navigator.clipboard.writeText(document.getElementById('bib').textContent); b.textContent = 'Copied'; } catch { const r = document.createRange(); r.selectNodeContents(document.getElementById('bib')); const s = window.getSelection(); s.removeAllRanges(); s.addRange(r); b.textContent = 'Selected — copy manually'; } });</script>
+</body>
+
+</html>
